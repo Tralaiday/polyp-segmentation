@@ -218,3 +218,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Dataset
+data/
+datasets/
+*.zip
+
+# Model checkpoints
+checkpoints/
+*.pth
+*.pt
+*.ckpt
+
+# Experiment outputs
+outputs/
+logs/
+runs/
+
+# Environment
+.env
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,8 @@
+numpy
+pandas
+matplotlib
+opencv-python-headless
+albumentations
+scikit-learn
+tqdm
+gradio

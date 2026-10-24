@@ -8,78 +8,83 @@ from torch.utils.data import Dataset
 
 class PolypDataset(Dataset):
 
-    def __init__(
-        self,
-        image_dir,
-        mask_dir,
-        split_file,
-        transform=None
-    ):
-        self.image_dir = Path(image_dir)
-        self.mask_dir = Path(mask_dir)
+    def __init__(self, image_dir, mask_dir, split_file, transform):
         self.transform = transform
 
+        # Đọc danh sách ID từ file split
         with open(split_file, "r", encoding="utf-8") as f:
-            self.image_names = [
-                line.strip()
-                for line in f
-                if line.strip()
+            self.image_ids = [
+                line.strip() for line in f if line.strip()
             ]
 
+        # Ánh xạ ID -> đường dẫn ảnh/mask
+        extensions = {".jpg", ".jpeg", ".png"}
+
+        def build_map(directory):
+            result = {}
+            for p in Path(directory).iterdir():
+                if p.is_file() and p.suffix.lower() in extensions:
+                    if p.stem in result:
+                        raise ValueError(f'Trùng ID: {p.stem}')
+                    result[p.stem] = p
+            return result
+
+        image_map = build_map(image_dir)
+        mask_map = build_map(mask_dir)
+
+        self.samples = []
+
+        for image_id in self.image_ids:
+            if image_id not in image_map or image_id not in mask_map:
+                raise FileNotFoundError(
+                    f"Thiếu ảnh hoặc mask: {image_id}"
+                )
+            self.samples.append((
+                image_map[image_id],
+                mask_map[image_id]
+            ))
+
     def __len__(self):
-        return len(self.image_names)
+        return len(self.samples)
 
     def __getitem__(self, index):
-
-        image_name = self.image_names[index]
-
-        image_path = self.image_dir / image_name
-        mask_path = self.mask_dir / image_name
+        image_path, mask_path = self.samples[index]
 
         # Đọc ảnh RGB
-        image = cv2.imread(str(image_path))
-
+        image = cv2.imread(str(image_path), cv2.IMREAD_COLOR)
         if image is None:
-            raise FileNotFoundError(
-                f"Không đọc được image: {image_path}"
-            )
+            raise FileNotFoundError(image_path)
 
-        image = cv2.cvtColor(
-            image,
-            cv2.COLOR_BGR2RGB
-        )
+        image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
         # Đọc mask grayscale
-        mask = cv2.imread(
-            str(mask_path),
-            cv2.IMREAD_GRAYSCALE
-        )
-
+        mask = cv2.imread(str(mask_path), cv2.IMREAD_GRAYSCALE)
         if mask is None:
-            raise FileNotFoundError(
-                f"Không đọc được mask: {mask_path}"
-            )
+            raise FileNotFoundError(mask_path)
 
-        # Mask -> {0, 1}
+        if image.shape[:2] != mask.shape:
+            raise ValueError("Kích thước ảnh và mask không khớp")
+
+        # Binary mask: {0, 1}
         mask = (mask > 127).astype(np.float32)
 
-        # Image và mask phải transform cùng nhau
-        if self.transform is not None:
+        # Transform đồng bộ ảnh và mask
+        transformed = self.transform(
+            image = image,
+            mask = mask
+        )
 
-            transformed = self.transform(
-                image=image,
-                mask=mask
-            )
+        image = transformed["image"]
+        mask = transformed["mask"]
 
-            image = transformed["image"]
-            mask = transformed["mask"]
+        if not isinstance(image, torch.Tensor):
+            raise TypeError("Transform phải trả về ảnh Tensor")
 
-        # [H, W] -> [1, H, W]
-        if isinstance(mask, torch.Tensor):
+        if not isinstance(mask, torch.Tensor):
+            raise TypeError("Transform phải trả về mask Tensor")
 
-            if mask.ndim == 2:
-                mask = mask.unsqueeze(0)
+        # Mask: [H, W] -> [1, H, W]
+        if mask.ndim == 2:
+            mask = mask.unsqueeze(0)
 
-            mask = mask.float()
-
-        return image, mask
+        return image.float(), mask.float()

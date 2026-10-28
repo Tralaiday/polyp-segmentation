@@ -1,6 +1,6 @@
 from pathlib import Path
-from dataset import PolypDataset
-from transforms import (
+from src.data.dataset import PolypDataset
+from src.data.transforms import (
     get_train_transform,
     get_val_transform
 )

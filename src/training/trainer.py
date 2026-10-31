@@ -112,7 +112,7 @@ def fit(
     history = []
     best_dice = float("-inf")
 
-    for epoch in range(num_epochs):
+    for epoch in range(1, num_epochs):
         train_loss = train_one_epoch(
             model, train_loader, criterion, optimizer, device
         )
@@ -122,7 +122,7 @@ def fit(
         )
 
         history.append({
-            "epoch": epoch + 1,
+            "epoch": epoch,
             "train_loss": train_loss,
             "val_loss": val_loss,
             "val_dice": val_dice,
@@ -152,6 +152,7 @@ def fit(
         torch.save({
             "epoch": epoch,
             "model_state_dict": model.state_dict(),
+            "optimizer_state_dict": optimizer.state_dict(),
             "val_dice": val_dice,
             "val_iou": val_iou           
         }, last_path)

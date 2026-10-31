@@ -114,7 +114,7 @@ def fit(
 
     for epoch in range(num_epochs):
         train_loss = train_one_epoch(
-            model, train_loader, criterion, optimizer, device, prediction_fn
+            model, train_loader, criterion, optimizer, device
         )
 
         val_loss, val_dice, val_iou = validate_one_epoch(
@@ -135,11 +135,6 @@ def fit(
             f"Val Loss: {val_loss:.4f} | "
             f"Val Dice: {val_dice:.4f} | "
             f"Val IoU: {val_iou:.4f}"
-        )
-
-        best_record = max(
-            history,
-            key = lambda r: r["val_dice"]
         )
 
         if val_dice > best_dice:

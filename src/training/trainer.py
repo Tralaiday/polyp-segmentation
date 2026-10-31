@@ -112,7 +112,7 @@ def fit(
     history = []
     best_dice = float("-inf")
 
-    for epoch in range(1, num_epochs):
+    for epoch in range(1, num_epochs + 1):
         train_loss = train_one_epoch(
             model, train_loader, criterion, optimizer, device
         )

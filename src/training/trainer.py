@@ -130,7 +130,7 @@ def fit(
         })
 
         print(
-            f"Epoch {epoch+1}/{num_epochs} | "
+            f"Epoch {epoch}/{num_epochs} | "
             f"Train Loss: {train_loss:.4f} | "
             f"Val Loss: {val_loss:.4f} | "
             f"Val Dice: {val_dice:.4f} | "

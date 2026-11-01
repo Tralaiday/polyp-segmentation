@@ -4,6 +4,7 @@ from src.data.transforms import (
     get_train_transform,
     get_val_transform
 )
+from src.utils.seed import create_generator, seed_worker
 from torch.utils.data import DataLoader
 
 import torch
@@ -45,18 +46,15 @@ def create_dataloaders(
         transform = val_transform
     )
 
-    # Tạo generator để cố định thứ tự shuffle
-    generator = torch.Generator()
-    generator.manual_seed(seed)
-
-    # Tạo DataLoader
+    # Tạo DataLoader, đảm bảo trạng thái độc lập và tái sử dụng được
     train_loader = DataLoader(
         train_dataset,
         batch_size = batch_size,
         shuffle = True,
         num_workers = num_workers,
         pin_memory = torch.cuda.is_available(),
-        generator = generator
+        generator = create_generator(seed),
+        worker_init_fn = seed_worker
     )
 
     val_loader = DataLoader(
@@ -65,7 +63,8 @@ def create_dataloaders(
         shuffle = False,
         num_workers = num_workers,
         pin_memory = torch.cuda.is_available(),
-        generator = generator
+        generator = create_generator(seed + 1),
+        worker_init_fn = seed_worker
     )
 
     test_loader = DataLoader(
@@ -74,7 +73,8 @@ def create_dataloaders(
         shuffle = False,
         num_workers = num_workers,
         pin_memory = torch.cuda.is_available(),
-        generator = generator
+        generator = create_generator(seed + 2),
+        worker_init_fn = seed_worker
     )
 
     return train_loader, val_loader, test_loader

@@ -76,6 +76,25 @@ def plot_predictions(
     save_path: str | Path | None = None,
 ) -> tuple[plt.Figure, np.ndarray]:
     """Plot images, masks, probability maps, and thresholded overlays."""
+    if images.ndim != 4 or images.shape[1] != 3:
+        raise ValueError("images must have shape [B, 3, H, W].")
+    if masks.ndim != 4 or masks.shape[1] != 1:
+        raise ValueError("masks must have shape [B, 1, H, W].")
+    if predictions.ndim != 4 or predictions.shape[1] != 1:
+        raise ValueError("predictions must have shape [B, 1, H, W].")
+    if images.shape[0] != masks.shape[0] or images.shape[0] != predictions.shape[0]:
+        raise ValueError("images, masks, and predictions must have the same batch size.")
+    if predictions.shape != masks.shape:
+        raise ValueError("predictions and masks must have the same shape.")
+    if max_samples < 1:
+        raise ValueError("max_samples must be at least 1.")
+    if not 0 <= threshold <= 1:
+        raise ValueError("threshold must be between 0 and 1.")
+    if not torch.isfinite(predictions).all():
+        raise ValueError("predictions must contain only finite values.")
+    if torch.any((predictions < 0) | (predictions > 1)):
+        raise ValueError("predictions must contain probabilities in [0, 1].")
+
     images = images.detach().cpu()
     masks = masks.detach().cpu()
     predictions = predictions.detach().cpu()

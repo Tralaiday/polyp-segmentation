@@ -11,6 +11,31 @@ DEFAULT_MEAN = (0.485, 0.456, 0.406)
 DEFAULT_STD = (0.229, 0.224, 0.225)
 
 
+def select_prediction_output(
+    outputs: torch.Tensor | list[torch.Tensor] | tuple[torch.Tensor, ...],
+    output_index: int = -1,
+) -> torch.Tensor:
+    """Select a segmentation logits tensor from single- or multi-output models."""
+    if isinstance(outputs, torch.Tensor):
+        return outputs
+    if isinstance(outputs, (list, tuple)):
+        if not outputs:
+            raise ValueError("Model outputs cannot be empty.")
+        selected = outputs[output_index]
+        if not isinstance(selected, torch.Tensor):
+            raise TypeError("Selected model output must be a torch.Tensor.")
+        return selected
+    raise TypeError("Model outputs must be a tensor, list, or tuple.")
+
+
+def prediction_probabilities(
+    outputs: torch.Tensor | list[torch.Tensor] | tuple[torch.Tensor, ...],
+    output_index: int = -1,
+) -> torch.Tensor:
+    """Convert a model's selected segmentation logits to probabilities."""
+    return torch.sigmoid(select_prediction_output(outputs, output_index))
+
+
 def plot_history(
     history: pd.DataFrame | Iterable[dict],
     save_path: str | Path | None = None,
@@ -50,7 +75,7 @@ def plot_predictions(
     std: tuple[float, ...] = DEFAULT_STD,
     save_path: str | Path | None = None,
 ) -> tuple[plt.Figure, np.ndarray]:
-    """Plot images, ground-truth masks, predictions, and prediction overlays."""
+    """Plot images, masks, probability maps, and thresholded overlays."""
     images = images.detach().cpu()
     masks = masks.detach().cpu()
     predictions = predictions.detach().cpu()

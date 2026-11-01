@@ -6,9 +6,12 @@ from typing import Any
 
 @dataclass
 class ExperimentConfig:
-    """Configuration shared by the U-Net baseline notebook and training run."""
+    """Shared experiment configuration for U-Net, PraNet, and future models."""
 
     experiment: str = "unet_baseline"
+    model_name: str = "unet"
+    loss_name: str = "bce"
+    optimizer_name: str = "adam"
     seed: int = 42
     image_size: int = 352
     batch_size: int = 8
@@ -23,6 +26,6 @@ class ExperimentConfig:
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
-            json.dumps(self.to_dict(), indent=2),
+            json.dumps(self.to_dict(), indent=2, sort_keys=True),
             encoding="utf-8",
         )

@@ -1,8 +1,30 @@
 from src.training.metrics import dice_score, iou_score
+import os
+import tempfile
 from pathlib import Path
 
 import pandas as pd
 import torch
+
+
+def _atomic_torch_save(payload, path):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as temporary_file:
+            temporary_path = Path(temporary_file.name)
+        torch.save(payload, temporary_path)
+        os.replace(temporary_path, path)
+    finally:
+        if temporary_path is not None and temporary_path.exists():
+            temporary_path.unlink()
+
 
 def train_one_epoch(
     model, 
@@ -131,12 +153,19 @@ def fit(
         start_epoch = int(checkpoint["epoch"]) + 1
         best_dice = float(checkpoint.get("best_dice", checkpoint.get("val_dice", -float("inf"))))
 
-        if history_path.exists():
+        if "history" in checkpoint:
+            history = checkpoint["history"]
+        elif history_path.exists():
             history = pd.read_csv(history_path).to_dict("records")
-            if history:
-                best_dice = max(
-                    best_dice,
-                    max(float(row["val_dice"]) for row in history),
+
+        if history:
+            best_dice = max(
+                best_dice,
+                max(float(row["val_dice"]) for row in history),
+            )
+            if int(history[-1]["epoch"]) != int(checkpoint["epoch"]):
+                raise RuntimeError(
+                    "Checkpoint epoch and history are inconsistent."
                 )
 
         print(f"Resuming training from epoch {start_epoch}")
@@ -173,7 +202,7 @@ def fit(
         if val_dice > best_dice:
             best_dice = val_dice
 
-            torch.save({
+            _atomic_torch_save({
                 "epoch": epoch,
                 "model_state_dict": model.state_dict(),
                 "val_dice": val_dice,
@@ -183,18 +212,18 @@ def fit(
 
             print(f"Best checkpoint saved at epoch {epoch}")
 
-        torch.save({
+        _atomic_torch_save({
             "epoch": epoch,
             "model_state_dict": model.state_dict(),
             "optimizer_state_dict": optimizer.state_dict(),
             "val_dice": val_dice,
             "val_iou": val_iou,
             "best_dice": best_dice,
+            "history": history,
         }, last_path)
 
-        pd.DataFrame(history).to_csv(
-            history_path,
-            index=False
-        )
+        history_temporary_path = history_path.with_suffix(".tmp")
+        pd.DataFrame(history).to_csv(history_temporary_path, index=False)
+        os.replace(history_temporary_path, history_path)
 
     return history

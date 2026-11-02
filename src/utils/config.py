@@ -12,6 +12,9 @@ class ExperimentConfig:
     model_name: str = "unet"
     loss_name: str = "bce"
     optimizer_name: str = "adam"
+    backbone_name: str | None = None
+    pretrained_backbone: bool = False
+    selection_metric: str = "val_dice"
     seed: int = 42
     image_size: int = 352
     batch_size: int = 8

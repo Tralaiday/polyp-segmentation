@@ -6,7 +6,7 @@ from src.models.modules.rfb import BasicConv2d
 
 
 class ReverseAttention(nn.Module):
-    """Refine a prediction by focusing on its reverse foreground attention."""
+    """One PraNet reverse-attention refinement branch."""
 
     def __init__(
         self,
@@ -16,16 +16,11 @@ class ReverseAttention(nn.Module):
     ) -> None:
         super().__init__()
         padding = kernel_size // 2
-        self.reduce = BasicConv2d(in_channels, hidden_channels, 1)
-        self.conv1 = BasicConv2d(
-            hidden_channels, hidden_channels, kernel_size, padding=padding
-        )
-        self.conv2 = BasicConv2d(
-            hidden_channels, hidden_channels, kernel_size, padding=padding
-        )
-        self.output = nn.Conv2d(
-            hidden_channels, 1, kernel_size, padding=padding
-        )
+        self.conv1 = BasicConv2d(in_channels, hidden_channels, 1)
+        self.conv2 = BasicConv2d(hidden_channels, hidden_channels, kernel_size, padding=padding)
+        self.conv3 = BasicConv2d(hidden_channels, hidden_channels, kernel_size, padding=padding)
+        self.conv4 = BasicConv2d(hidden_channels, 1, kernel_size, padding=padding)
+        self.relu = nn.ReLU(inplace=True)
 
     def forward(
         self,
@@ -39,11 +34,11 @@ class ReverseAttention(nn.Module):
             align_corners=True,
         )
         reverse_attention = 1.0 - torch.sigmoid(previous_logits)
-        refined = features * reverse_attention.expand_as(features)
-        refined = self.reduce(refined)
-        refined = self.conv1(refined)
-        refined = self.conv2(refined)
-        return self.output(refined) + previous_logits
+        attended = features * reverse_attention.expand_as(features)
+        refined = self.conv1(attended)
+        refined = self.relu(self.conv2(refined))
+        refined = self.relu(self.conv3(refined))
+        return self.conv4(refined) + previous_logits
 
 
 RA = ReverseAttention

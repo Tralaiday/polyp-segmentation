@@ -1,9 +1,11 @@
 from pathlib import Path
 
 from src.data.transforms import get_val_transform
+from src.inference.postprocess import refine_mask
 from src.models.unet import UNet
 from src.models.pranet import PraNet
 
+import cv2
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -50,37 +52,24 @@ def predict_image(
     model,
     image_rgb,
     device,
-    image_size = 352,
-    threshold = 0.5
+    image_size=352,
+    threshold=0.5,
+    opening=False
 ):
-    """
-    Nhận dạng RGB dạng NumPy [H, W, 3]
-
-    Trả về:
-        probability_map: float [H, W]
-        binary_mask: uint8 [H, W], giá trị 0/1
-    """
-    original_size = image_rgb.shape[:2]
+    """Dự đoán probability map và binary mask từ ảnh RGB."""
+    height, width = image_rgb.shape[:2]
 
     transform = get_val_transform(image_size)
-    transformed = transform(image = image_rgb)
+    transformed = transform(image=image_rgb)
 
     image_tensor = (
-        transform["image"]
+        transformed["image"]
         .unsqueeze(0)
         .to(device)
     )
 
     outputs = model(image_tensor)
     logits = get_final_logits(outputs)
-
-    # Đưa prediction về kích thước ảnh ban đầu
-    logits = F.interpolate(
-        logits,
-        size = original_size,
-        mode = "bilinear",
-        align_corner = False
-    )
 
     probability_map = (
         torch.sigmoid(logits)[0, 0]
@@ -91,5 +80,25 @@ def predict_image(
     binary_mask = (
         probability_map >= threshold
     ).astype(np.uint8)
+
+    if opening:
+        binary_mask = refine_mask(
+            binary_mask,
+            kernel_size=3,
+            opening=True
+        )
+
+    # Khôi phục kích thước ảnh ban đầu
+    probability_map = cv2.resize(
+        probability_map,
+        (width, height),
+        interpolation=cv2.INTER_LINEAR
+    )
+
+    binary_mask = cv2.resize(
+        binary_mask,
+        (width, height),
+        interpolation=cv2.INTER_NEAREST
+    )
 
     return probability_map, binary_mask

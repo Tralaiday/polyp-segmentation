@@ -56,8 +56,12 @@ Tải bộ dữ liệu Kvasir-SEG và đặt file `Kvasir-SEG.zip` trong thư m�
 | [03_pranet](notebooks/03_pranet.ipynb) | Huấn luyện PraNet |
 | [04_evaluation_ablation](notebooks/04_evaluation_ablation.ipynb) | So sánh mô hình, khảo sát tiền/hậu xử lý và đánh giá |
 | [05_demo](notebooks/05_demo.ipynb) | Chạy ứng dụng phân đoạn |
+| [06_analysis_visualization](notebooks/06_analysis_visualization.ipynb) | Phân tích dữ liệu và trực quan hóa kết quả đã lưu |
+| [07_stratified_evaluation](notebooks/07_stratified_evaluation.ipynb) | Đánh giá bổ sung CLAHE, Opening và Closing theo kích thước/hình dạng polyp |
 
 Checkpoint và kết quả thực nghiệm được lưu ngoài repository. Trên Colab, chúng được lưu trong thư mục `PolypSegmentationStorage` trên Google Drive. Tập test chỉ được đánh giá sau khi đã chốt cấu hình dựa trên validation.
+
+Notebook 07 thực hiện phân tích bổ sung sau thuyết trình trên 100 ảnh test cố định: dùng checkpoint và cấu hình đã chốt, phân nhóm theo ngưỡng tính từ tập train, không huấn luyện hoặc lựa chọn lại mô hình. Chạy trên runtime Colab mới, sau notebook 04; kết quả được lưu riêng tại `PolypSegmentationStorage/outputs/stratified_evaluation/run_<timestamp>/`.
 
 ## Demo
 

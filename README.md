@@ -1,6 +1,6 @@
-# Polyp Segmentation: U-Net và PraNet
+# Polyp Segmentation
 
-Đề tài môn Thị giác máy tính: phân đoạn polyp trên ảnh nội soi đại trực tràng bằng các mô hình học sâu.
+Đề tài môn Thị giác máy tính: Xây dựng hệ thống phân đoạn polyp trong ảnh nội soi đại trực tràng bằng PraNet kết hợp tiền xử lý và hậu xử lý ảnh.
 
 Đề tài sử dụng U-Net làm mô hình cơ sở và PraNet làm mô hình chính. Ngoài việc so sánh chất lượng phân đoạn của hai mô hình, đề tài khảo sát ảnh hưởng của CLAHE và các phép toán hình thái học đến kết quả dự đoán của PraNet.
 
